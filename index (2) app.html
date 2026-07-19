@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TaskPilot — AI Task Routing for Your Team</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#F7F4EE;
+    --surface:#FFFFFF;
+    --surface-2:#EFEAE0;
+    --text:#20241E;
+    --muted:#6B7060;
+    --accent:#2D5F4C;
+    --accent-soft:#E4EEE8;
+    --accent-2:#C2703D;
+    --accent-2-soft:#F5E3D6;
+    --border:rgba(32,36,30,0.10);
+
+    --chat--color-primary: var(--accent);
+    --chat--color-secondary: var(--accent-2);
+    --chat--window--width: 400px;
+    --chat--window--height: 620px;
+    --chat--border-radius: 18px;
+    --chat--message--bot--background: var(--surface-2);
+    --chat--message--bot--color: var(--text);
+    --chat--message--user--background: var(--accent);
+    --chat--message--user--color: #ffffff;
+    --chat--body--background: var(--surface);
+    --chat--header--background: var(--accent);
+    --chat--header--color: #ffffff;
+    --chat--input--border: 1px solid var(--border);
+    --chat--input--background: var(--surface);
+    --chat--input--text-color: var(--text);
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ scroll-behavior:smooth; }
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    line-height:1.65;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:
+      radial-gradient(ellipse 800px 460px at 12% -8%, rgba(45,95,76,0.07), transparent),
+      radial-gradient(ellipse 640px 460px at 92% 6%, rgba(194,112,61,0.08), transparent);
+    pointer-events:none;
+    z-index:0;
+  }
+  h1,h2,h3,.font-display{ font-family:'Fraunces', serif; letter-spacing:-0.01em; }
+  .mono{ font-family:'JetBrains Mono', monospace; letter-spacing:0.02em; }
+  a{ color:inherit; text-decoration:none; }
+  .wrap{ max-width:1160px; margin:0 auto; padding:0 24px; position:relative; z-index:1; }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+
+  /* NAV */
+  nav{ position:sticky; top:0; z-index:50; background:rgba(247,244,238,0.85); backdrop-filter:blur(10px); border-bottom:1px solid var(--border); }
+  nav .wrap{ display:flex; align-items:center; justify-content:space-between; height:74px; }
+  .logo{ display:flex; align-items:center; gap:10px; font-family:'Fraunces',serif; font-weight:600; font-size:1.2rem; }
+  .logo-mark{
+    width:32px; height:32px; border-radius:9px;
+    background:var(--accent);
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:700; font-size:0.9rem; font-family:'Inter',sans-serif;
+  }
+  .nav-cta{
+    padding:11px 22px; border-radius:999px;
+    background:var(--text); color:var(--bg);
+    font-weight:600; font-size:0.88rem;
+    transition:transform .15s ease, opacity .15s ease;
+  }
+  .nav-cta:hover{ transform:translateY(-1px); opacity:0.88; }
+
+  /* HERO */
+  header.hero{ padding:88px 0 68px; position:relative; }
+  .hero-grid{ display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:center; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'JetBrains Mono', monospace; font-size:0.75rem;
+    color:var(--accent); background:var(--accent-soft);
+    border:1px solid rgba(45,95,76,0.2);
+    padding:6px 14px; border-radius:999px; margin-bottom:22px;
+  }
+  .eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--accent); animation:pulse-dot 2s infinite; }
+  @keyframes pulse-dot{ 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+  .hero h1{ font-size:clamp(2.4rem, 4.6vw, 3.8rem); font-weight:600; line-height:1.1; margin-bottom:22px; }
+  .hero h1 em{ font-style:italic; color:var(--accent); }
+  .hero p.lead{ color:var(--muted); font-size:1.1rem; max-width:520px; margin-bottom:32px; }
+  .hero-actions{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:44px; }
+  .btn-primary, .btn-ghost{
+    padding:15px 28px; border-radius:12px; font-weight:600; font-size:0.95rem;
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+    display:inline-flex; align-items:center; gap:8px;
+  }
+  .btn-primary{ background:var(--accent); color:#fff; }
+  .btn-primary:hover{ transform:translateY(-2px); box-shadow:0 10px 24px rgba(45,95,76,0.25); }
+  .btn-ghost{ border:1.5px solid var(--border); color:var(--text); }
+  .btn-ghost:hover{ background:var(--surface-2); }
+  .hero-meta{ display:flex; gap:34px; flex-wrap:wrap; }
+  .hero-meta .num{ font-family:'Fraunces',serif; font-weight:600; font-size:1.6rem; color:var(--text); }
+  .hero-meta .lbl{ color:var(--muted); font-size:0.82rem; }
+
+  /* SIGNATURE DIAGRAM CARD */
+  .routing-card{
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:22px; padding:28px; position:relative; overflow:hidden;
+    box-shadow:0 20px 50px -20px rgba(32,36,30,0.15);
+  }
+  .routing-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+  .routing-head .t{ font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--muted); }
+  .live-badge{ display:flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--accent); }
+  .live-badge .dot{ width:6px; height:6px; border-radius:50%; background:var(--accent); animation:pulse-dot 2s infinite; }
+  svg.diagram{ width:100%; height:auto; display:block; }
+  .node-label{ font-family:'JetBrains Mono', monospace; font-size:10.5px; fill:var(--muted); }
+  .node-name{ font-family:'Inter', sans-serif; font-size:11px; font-weight:600; fill:var(--text); }
+  .hub-label{ font-family:'Inter', sans-serif; font-weight:700; font-size:12px; fill:#fff; }
+  .edge{ stroke:var(--accent); stroke-width:1.4; opacity:0.4; stroke-dasharray:4 5; animation:dash 4s linear infinite; }
+  @keyframes dash{ to{ stroke-dashoffset:-90; } }
+  .node-pulse{ animation:ring 2.8s ease-out infinite; transform-origin:center; }
+  @keyframes ring{ 0%{ opacity:0.45; transform:scale(1);} 100%{ opacity:0; transform:scale(1.9);} }
+
+  /* SECTION SHELL */
+  section{ padding:84px 0; position:relative; }
+  .section-head{ max-width:620px; margin-bottom:52px; }
+  .section-head .eyebrow{ margin-bottom:16px; }
+  .section-head h2{ font-size:clamp(1.8rem,3vw,2.4rem); font-weight:600; margin-bottom:14px; }
+  .section-head p{ color:var(--muted); font-size:1.02rem; }
+  .center{ text-align:center; margin-left:auto; margin-right:auto; }
+
+  /* HOW IT WORKS */
+  .steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+  .step{ background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:30px 26px; position:relative; }
+  .step .idx{
+    font-family:'JetBrains Mono',monospace; font-size:0.8rem; color:var(--accent);
+    border:1px solid rgba(45,95,76,0.25); background:var(--accent-soft);
+    width:34px; height:34px; border-radius:9px;
+    display:flex; align-items:center; justify-content:center; margin-bottom:20px;
+  }
+  .step h3{ font-size:1.1rem; margin-bottom:10px; font-weight:600; font-family:'Fraunces',serif; }
+  .step p{ color:var(--muted); font-size:0.94rem; }
+  .step-connector{ position:absolute; top:47px; right:-11px; width:22px; height:1px; background:var(--border); }
+
+  /* FEATURE + PHOTO */
+  .split{ display:grid; grid-template-columns:0.95fr 1.05fr; gap:56px; align-items:center; }
+  .photo-frame{ border-radius:22px; overflow:hidden; border:1px solid var(--border); position:relative; aspect-ratio:4/3.2; }
+  .photo-frame img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .photo-frame::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg, transparent 45%, rgba(32,36,30,0.55) 100%); }
+  .photo-chip{
+    position:absolute; left:18px; bottom:18px; z-index:2;
+    background:rgba(255,255,255,0.92); backdrop-filter:blur(6px);
+    border:1px solid var(--border); border-radius:12px; padding:11px 15px;
+    font-family:'JetBrains Mono',monospace; font-size:0.73rem; color:var(--accent);
+  }
+  .feature-list{ display:flex; flex-direction:column; gap:26px; }
+  .feature{ display:flex; gap:16px; }
+  .feature .ico{
+    flex:none; width:42px; height:42px; border-radius:11px;
+    background:var(--accent-soft); border:1px solid rgba(45,95,76,0.15);
+    display:flex; align-items:center; justify-content:center; color:var(--accent); font-size:1.05rem;
+  }
+  .feature h3{ font-size:1.02rem; font-weight:600; margin-bottom:5px; font-family:'Inter',sans-serif; }
+  .feature p{ color:var(--muted); font-size:0.92rem; }
+
+  /* GMAIL SHOWCASE */
+  .email-section{ background:var(--surface-2); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+  .email-grid{ display:grid; grid-template-columns:0.9fr 1.1fr; gap:56px; align-items:center; }
+  .email-mock{
+    background:var(--surface); border:1px solid var(--border); border-radius:20px;
+    box-shadow:0 24px 60px -24px rgba(32,36,30,0.22); overflow:hidden;
+  }
+  .email-mock-bar{ display:flex; gap:6px; padding:14px 18px; border-bottom:1px solid var(--border); background:var(--surface-2); }
+  .email-mock-bar span{ width:9px; height:9px; border-radius:50%; background:var(--border); }
+  .email-mock-body{ padding:24px; }
+  .email-from{ display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .email-from .avatar{ width:36px; height:36px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:0.85rem; font-family:'Inter',sans-serif; }
+  .email-from .who b{ display:block; font-size:0.9rem; }
+  .email-from .who span{ font-size:0.78rem; color:var(--muted); font-family:'JetBrains Mono',monospace; }
+  .email-subject{ font-family:'Fraunces',serif; font-weight:600; font-size:1.15rem; margin-bottom:14px; }
+  .email-badge{
+    display:inline-block; font-family:'JetBrains Mono',monospace; font-size:0.68rem;
+    background:var(--accent-2-soft); color:var(--accent-2); padding:4px 10px; border-radius:999px; margin-bottom:14px;
+  }
+  .email-line{ height:9px; border-radius:5px; background:var(--surface-2); margin-bottom:9px; }
+  .email-line.w1{ width:96%; } .email-line.w2{ width:88%; } .email-line.w3{ width:70%; }
+  .email-footer{ margin-top:18px; padding-top:16px; border-top:1px dashed var(--border); font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:var(--muted); }
+
+  /* DEMO / CHAT */
+  .demo-shell{
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:26px; padding:52px; text-align:center; position:relative; overflow:hidden;
+    box-shadow:0 20px 50px -24px rgba(32,36,30,0.18);
+  }
+  .demo-shell h2{ font-size:clamp(1.7rem,3vw,2.2rem); margin-bottom:12px; position:relative; }
+  .demo-shell > p{ color:var(--muted); max-width:520px; margin:0 auto 30px; position:relative; }
+  .prompt-chips{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-bottom:22px; position:relative; }
+  .chip{
+    font-family:'JetBrains Mono',monospace; font-size:0.76rem; color:var(--text);
+    background:var(--surface-2); border:1px solid var(--border);
+    padding:9px 14px; border-radius:999px;
+  }
+  .upload-callout{
+    margin:0 auto; padding:16px 20px; border-radius:14px;
+    background:var(--accent-2-soft); border:1px solid rgba(194,112,61,0.3);
+    display:inline-flex; align-items:center; gap:12px; text-align:left;
+    position:relative; max-width:480px;
+  }
+  .upload-callout .ico{
+    flex:none; width:34px; height:34px; border-radius:9px;
+    background:#fff; color:var(--accent-2);
+    display:flex; align-items:center; justify-content:center; font-size:1rem;
+  }
+  .upload-callout p{ font-size:0.85rem; color:var(--muted); margin:0; }
+  .upload-callout b{ color:var(--text); }
+  .demo-note{ margin-top:24px; color:var(--muted); font-size:0.82rem; position:relative; }
+  .demo-note b{ color:var(--accent); font-weight:600; }
+
+  /* FOOTER */
+  footer{ border-top:1px solid var(--border); padding:38px 0; }
+  footer .wrap{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; }
+  footer p{ color:var(--muted); font-size:0.85rem; }
+
+  @media (max-width: 880px){
+    .hero-grid{ grid-template-columns:1fr; }
+    .steps{ grid-template-columns:1fr; }
+    .step-connector{ display:none; }
+    .split{ grid-template-columns:1fr; }
+    .email-grid{ grid-template-columns:1fr; }
+    .demo-shell{ padding:34px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="logo"><span class="logo-mark">TP</span> TaskPilot</div>
+    <a href="#demo" class="nav-cta">Try it live</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> LIVE ON YOUR TEAM SHEET</div>
+      <h1>Assign work in seconds, <em>not meetings.</em></h1>
+      <p class="lead">TaskPilot reads your team's real-time availability and skillset, matches the right task to the right person, emails them a confirmation, and updates the record — from one chat message, or one uploaded file.</p>
+      <div class="hero-actions">
+        <a href="#demo" class="btn-primary">Try It Below →</a>
+        <a href="#how" class="btn-ghost">See how it works</a>
+      </div>
+      <div class="hero-meta">
+        <div><div class="num">&lt; 5s</div><div class="lbl">Avg. assignment time</div></div>
+        <div><div class="num">17+</div><div class="lbl">Team members tracked</div></div>
+        <div><div class="num">100%</div><div class="lbl">Sheet stays in sync</div></div>
+      </div>
+    </div>
+
+    <div class="routing-card">
+      <div class="routing-head">
+        <span class="t">// task_router.live</span>
+        <span class="live-badge"><span class="dot"></span> ROUTING</span>
+      </div>
+      <svg class="diagram" viewBox="0 0 420 320" fill="none">
+        <line class="edge" x1="210" y1="160" x2="80" y2="60"></line>
+        <line class="edge" x1="210" y1="160" x2="340" y2="55"></line>
+        <line class="edge" x1="210" y1="160" x2="60" y2="230"></line>
+        <line class="edge" x1="210" y1="160" x2="220" y2="270"></line>
+        <line class="edge" x1="210" y1="160" x2="355" y2="235"></line>
+        <circle class="node-pulse" cx="210" cy="160" r="30" fill="none" stroke="#2D5F4C" stroke-width="1.5"></circle>
+        <circle cx="210" cy="160" r="26" fill="#2D5F4C"></circle>
+        <text x="210" y="164" text-anchor="middle" class="hub-label">AI</text>
+        <g><circle cx="80" cy="60" r="18" fill="#F7F4EE" stroke="#D9D3C4"></circle><text x="80" y="64" text-anchor="middle" class="node-name">AA</text><text x="80" y="90" text-anchor="middle" class="node-label">EMP001</text></g>
+        <g><circle cx="340" cy="55" r="18" fill="#F7F4EE" stroke="#D9D3C4"></circle><text x="340" y="59" text-anchor="middle" class="node-name">ZI</text><text x="340" y="85" text-anchor="middle" class="node-label">EMP006</text></g>
+        <g><circle cx="60" cy="230" r="18" fill="#F7F4EE" stroke="#D9D3C4"></circle><text x="60" y="234" text-anchor="middle" class="node-name">HS</text><text x="60" y="260" text-anchor="middle" class="node-label">EMP005</text></g>
+        <g><circle cx="220" cy="270" r="18" fill="#F7F4EE" stroke="#D9D3C4"></circle><text x="220" y="274" text-anchor="middle" class="node-name">FN</text><text x="220" y="300" text-anchor="middle" class="node-label">EMP011</text></g>
+        <g><circle cx="355" cy="235" r="18" fill="#F7F4EE" stroke="#D9D3C4"></circle><text x="355" y="239" text-anchor="middle" class="node-name">BA</text><text x="355" y="265" text-anchor="middle" class="node-label">EMP012</text></g>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow"><span class="dot"></span> THE PROCESS</div>
+      <h2>Three steps, one message — or one file.</h2>
+      <p>No dashboards to open, no spreadsheets to scroll. Describe the task in chat, or upload a task sheet — TaskPilot handles the rest, in order.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="step-connector"></div>
+        <div class="idx">01</div>
+        <h3>Ask, or attach a file</h3>
+        <p>Type a request in chat, or upload a PDF, CSV, or XLSX with a list of tasks — TaskPilot reads either the same way.</p>
+      </div>
+      <div class="step"><div class="step-connector"></div>
+        <div class="idx">02</div>
+        <h3>Skill-matched, live</h3>
+        <p>TaskPilot pulls current availability and skills straight from your sheet, and picks the least-loaded fit for each task.</p>
+      </div>
+      <div class="step">
+        <div class="idx">03</div>
+        <h3>Sheet, email, and log updated</h3>
+        <p>Status and current task are written back, a confirmation email is sent, and the assignment is logged — automatically.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="email-section">
+  <div class="wrap email-grid">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> BUILT-IN NOTIFICATIONS</div>
+      <h2 style="font-size:clamp(1.7rem,3vw,2.2rem); margin-bottom:16px;">Nobody finds out about their task from a spreadsheet.</h2>
+      <p style="color:var(--muted); margin-bottom:24px;">The moment TaskPilot assigns work, the employee gets a clean, professional email — task name, priority, and a note on why they were picked. No manual follow-ups, no "did you see the sheet?" messages.</p>
+      <div class="feature-list">
+        <div class="feature">
+          <div class="ico">✓</div>
+          <div><h3>Sent the instant a task is assigned</h3><p>Via Gmail, straight from the same workflow — no delay, no separate step.</p></div>
+        </div>
+        <div class="feature">
+          <div class="ico">✓</div>
+          <div><h3>Includes the reasoning</h3><p>Employees see why they were matched — skill, availability, or workload.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="email-mock">
+      <div class="email-mock-bar"><span></span><span></span><span></span></div>
+      <div class="email-mock-body">
+        <div class="email-from">
+          <div class="avatar">TP</div>
+          <div class="who"><b>TaskPilot System</b><span>noreply@teamtaskpilot.app</span></div>
+        </div>
+        <span class="email-badge">● New Assignment</span>
+        <div class="email-subject">New Task Assigned: Interface Prototyping</div>
+        <div class="email-line w1"></div>
+        <div class="email-line w2"></div>
+        <div class="email-line w3"></div>
+        <div class="email-footer">Priority: Medium · Assigned today · Auto-logged to Task History</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div class="photo-frame">
+      <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80" alt="Team collaborating around a table" />
+      <div class="photo-chip">● Status: Available — synced 2s ago</div>
+    </div>
+    <div>
+      <div class="section-head" style="margin-bottom:34px;">
+        <div class="eyebrow"><span class="dot"></span> WHY IT HOLDS UP</div>
+        <h2>Built on the sheet your team already trusts.</h2>
+      </div>
+      <div class="feature-list">
+        <div class="feature">
+          <div class="ico">◆</div>
+          <div><h3>No new tool to learn</h3><p>Runs on your existing Google Sheet — team data, not a parallel system to maintain.</p></div>
+        </div>
+        <div class="feature">
+          <div class="ico">▲</div>
+          <div><h3>Self-hosted, your control</h3><p>Runs inside your own Docker container. Nothing leaves your infrastructure.</p></div>
+        </div>
+        <div class="feature">
+          <div class="ico">●</div>
+          <div><h3>Always reads the current state</h3><p>Every assignment fetches live data first — no stale "who's free" guesswork.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="demo-shell">
+      <div class="eyebrow center" style="display:inline-flex;"><span class="dot"></span> TRY IT NOW</div>
+      <h2>Talk to TaskPilot right now.</h2>
+      <p>Click the chat icon in the corner and try one of these — type a request, or attach a task file directly in the chat.</p>
+      <div class="prompt-chips">
+        <span class="chip">"Assign a design task to an available member"</span>
+        <span class="chip">"Update EMP005 status to Busy"</span>
+        <span class="chip">"Who's currently available?"</span>
+      </div>
+      <div class="upload-callout">
+        <div class="ico">📎</div>
+        <p><b>Got a task list already?</b> Click the paperclip icon in the chat and attach a PDF, CSV, or XLSX — TaskPilot will read it and assign every task inside, and email each person automatically.</p>
+      </div>
+      <div class="demo-note">Look for the chat bubble in the <b>bottom-right corner</b> of this page.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="logo"><span class="logo-mark">TP</span> TaskPilot</div>
+    <p>Built for internal team workflows · Running on n8n</p>
+  </div>
+</footer>
+
+<script type="module">
+  import { createChat } from 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/chat.bundle.es.js';
+
+  createChat({
+    webhookUrl: 'http://localhost:5678/webhook/659a3739-c041-45ef-a3e2-1e62590ca145/chat',
+    mode: 'window',
+    showWelcomeScreen: true,
+    allowFileUploads: true,
+    allowedFilesMimeTypes: '.pdf,.txt,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json,text/plain',
+    initialMessages: [
+      'Hi! I\'m TaskPilot. Tell me what needs doing, or attach a task file (PDF,TXT) and I\'ll assign everything in it — and email your team automatically.'
+    ],
+    i18n: {
+      en: {
+        title: 'TaskPilot',
+        subtitle: 'Your team\'s task-routing assistant',
+        footer: '',
+        getStarted: 'Start Assigning',
+        inputPlaceholder: 'Type a task, or attach a file…',
+        closeButtonTooltip: 'Close chat',
+      },
+    },
+  });
+</script>
+
+</body>
+</html>
